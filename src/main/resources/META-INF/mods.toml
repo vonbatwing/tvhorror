@@ -1,0 +1,39 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+
+[[mods]]
+modId="tvhorror"
+version="${mod_version}"
+displayName="TV Horror"
+description='''
+Don't leave the television on. Something is watching from the other side of the glass.
+'''
+
+[[dependencies.tvhorror]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.tvhorror]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.tvhorror]]
+    modId="geckolib"
+    mandatory=true
+    versionRange="[4.4,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.tvhorror]]
+    modId="watermedia"
+    mandatory=false
+    versionRange="[2.1,)"
+    ordering="AFTER"
+    side="CLIENT"
