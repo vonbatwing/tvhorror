@@ -34,7 +34,7 @@ There's also a **Screen Dweller Spawn Egg** for testing the creature on its own.
 **Easiest, no install needed:** let GitHub build it.
 1. Create a new repository on github.com and upload everything in this folder, including the hidden `.github` folder.
 2. Open the repo's **Actions** tab. The **Build mod jar** run starts by itself and takes about 5 minutes.
-3. Open the finished run and download **tvhorror-jar** under *Artifacts*. Unzip it to get `tvhorror-0.1.0.jar`.
+3. Open the finished run and download **tvhorror-jar** under *Artifacts*, then unzip it. Or switch to the **builds** branch on the repo page and download `tvhorror-0.1.0.jar` directly.
 4. Put it in your `.minecraft/mods` folder with GeckoLib 4.4.9 (Forge 1.20.1). For video, add WATERMeDIA and WATERMeDIA: Binaries too.
 
 **Don't** put `tvhorror_mod.zip`, or a renamed copy of it, in your mods folder. It's source code, and Minecraft ignores it.
