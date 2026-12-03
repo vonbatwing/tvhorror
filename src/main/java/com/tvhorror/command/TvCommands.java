@@ -60,8 +60,11 @@ public final class TvCommands {
                         .then(Commands.argument("url", StringArgumentType.greedyString())
                                 .executes(ctx -> withTv(ctx, tv -> {
                                     String url = StringArgumentType.getString(ctx, "url");
-                                    tv.playUrl(url);
-                                    ctx.getSource().sendSuccess(() -> Component.literal("Now playing: " + url), true);
+                                    if (tv.playUrl(url)) {
+                                        ctx.getSource().sendSuccess(() -> Component.literal("Now playing: " + url), true);
+                                    } else {
+                                        ctx.getSource().sendFailure(Component.literal("That TV isn't listening any more (" + tv.phase() + ")."));
+                                    }
                                 }))))
                 .then(Commands.literal("trigger")
                         .executes(ctx -> withTv(ctx, tv -> {
@@ -92,6 +95,7 @@ public final class TvCommands {
                 "\u00a7e/tvhorror delay [seconds]\u00a7r  show/set how long until it comes through (default 120)",
                 "\u00a7e/tvhorror trigger\u00a7r  make it come through now",
                 "\u00a7e/tvhorror off\u00a7r  switch the TV off (only before the summon video)",
+                "Crouch + right-click a TV with an empty hand to type in a video link.",
                 "\u00a7e/tvhorror repair\u00a7r  fix a smashed TV",
                 "\u00a7e/tvhorror status\u00a7r  what the TV is doing",
                 "Right-click a TV to switch it on or off."

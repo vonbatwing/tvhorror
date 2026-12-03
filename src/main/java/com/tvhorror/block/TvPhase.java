@@ -6,14 +6,19 @@ public enum TvPhase {
     OFF,
     /** Playing the chosen video (or static if none is set). The breakout timer is counting. */
     PLAYING,
-    /** Playing the summon video: the creature presses against the glass and it cracks. Can't be switched off. */
+    /** Playing the summon video. Can't be switched off, can't be broken. */
     SUMMONING,
-    /** The creature has been spawned and is punching through; the glass shatters a moment later. */
-    BREAKING,
+    /** The creature is crawling out through the screen. Still can't be broken. */
+    EMERGING,
     /** Screen smashed. Use /tvhorror repair to fix it. */
     BROKEN;
 
     public boolean screenLit() {
-        return this == PLAYING || this == SUMMONING || this == BREAKING;
+        return this == PLAYING || this == SUMMONING;
+    }
+
+    /** While the summon video plays and the creature comes through, the TV is indestructible. */
+    public boolean indestructible() {
+        return this == SUMMONING || this == EMERGING;
     }
 }

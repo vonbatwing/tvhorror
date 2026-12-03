@@ -3,12 +3,15 @@
 An old CRT television that plays any video through WaterMedia. If you leave it on too long (2 minutes by default), the screen switches to the summon video: the creature presses against the glass until it cracks. Then it smashes out of the TV and hunts you.
 
 ## What happens
-1. **Place the TV**: it's called **Old Television**, in the **TV Horror** creative tab (or `/give @s tvhorror:tv`). **Right-click** it to turn it on. With no video set, it shows static.
-2. **`/tvhorror play <url>`** plays any video on it: YouTube, a direct .mp4 link, or a local file path. This also turns the TV on and restarts the timer.
-3. While it's playing, a timer counts up. You can still switch it off by right-clicking. That's the only way to survive.
-4. When the timer reaches the delay (**120 s by default**, `/tvhorror delay <seconds>` to change it), the TV switches to the **summon video** (26 s). From now on **it won't turn off**.
-5. When the summon video ends, the creature punches through the glass, crawls out of the screen while stretching to full size, stands up and screams. The TV is left smashed.
-6. After 4.4 s it starts hunting the nearest player. It's fast, it doesn't need line of sight, and it has 300 HP.
+1. **Place the TV**: it's called **Old Television**, in the **TV Horror** creative tab (or `/give @s tvhorror:tv`). It's a big old CRT, about 1.75 blocks wide.
+2. **Right-click** it to switch it on. With no video set it shows static.
+3. **Crouch + right-click it with an empty hand** to paste any video link (YouTube, a direct .mp4 link or a file path). `/tvhorror play <url>` does the same.
+4. While it plays, a timer counts. Before it runs out you can still switch the TV off. That's the only way to survive.
+5. When the timer hits the delay (**120 s by default**, change it with `/tvhorror delay <seconds>`), the TV switches to the **summon video** (26 s). From then on **it won't turn off and can't be broken**: not by hand, not in creative, not with explosions or pistons.
+6. When the video ends, the creature's hands punch through the glass. It **crawls slowly out of the screen**, upper body hanging over the edge of the TV, and lifts its head to look at you. When it's half-way out, it **leaps at the nearest player**.
+7. If the leap catches you, you get a **jumpscare**: its face fills your screen, it screams, and your camera locks onto it. It pulls you into a slow **embrace**, lifts you to its face and **eats you**.
+8. If it misses, it lands and **stalks** you: slow, hunched, blades dragging, head twitching. Any time it reaches you, it eats you.
+9. While it's in the world, every player within 64 blocks has **Slowness III**. While it's crawling out or hunting you, a **black fog** closes in and your screen gets a **VHS filter** (scanlines, snow, tracking bands, "PLAY"). These effects are client-side only.
 
 ## Commands
 Anyone can use these, so they work in single-player worlds without cheats. Type `/tvhorror` for the list. They act on the TV you're looking at, or the nearest TV within 16 blocks.

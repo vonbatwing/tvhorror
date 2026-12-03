@@ -4,6 +4,7 @@ import com.tvhorror.ModRegistry;
 import com.tvhorror.TvHorror;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -20,13 +21,22 @@ public final class ClientSetup {
             event.registerBlockEntityRenderer(ModRegistry.TV_BLOCK_ENTITY.get(), TvRenderer::new);
             event.registerEntityRenderer(ModRegistry.SCREEN_ENTITY.get(), ScreenEntityRenderer::new);
         }
+
+        @SubscribeEvent
+        public static void registerOverlays(RegisterGuiOverlaysEvent event) {
+            event.registerAboveAll("horror", (gui, graphics, partialTick, width, height) ->
+                    HorrorEffects.renderOverlay(graphics, partialTick, width, height));
+        }
     }
 
     @Mod.EventBusSubscriber(modid = TvHorror.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
     public static final class ForgeBus {
         @SubscribeEvent
         public static void onClientTick(TickEvent.ClientTickEvent event) {
-            if (event.phase == TickEvent.Phase.END) TvVideoManager.tick();
+            if (event.phase == TickEvent.Phase.END) {
+                TvVideoManager.tick();
+                HorrorEffects.tick();
+            }
         }
 
         @SubscribeEvent

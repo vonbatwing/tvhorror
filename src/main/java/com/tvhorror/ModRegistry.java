@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -43,6 +44,7 @@ public final class ModRegistry {
                     .strength(1.5f)
                     .sound(SoundType.WOOD)
                     .noOcclusion()
+                    .pushReaction(PushReaction.BLOCK)
                     .lightLevel(state -> state.getValue(TvBlock.LIT) ? 7 : 0)));
 
     public static final RegistryObject<Item> TV_ITEM =

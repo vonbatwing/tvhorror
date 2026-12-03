@@ -2,6 +2,7 @@ package com.tvhorror;
 
 import com.tvhorror.command.TvCommands;
 import com.tvhorror.entity.ScreenEntity;
+import com.tvhorror.network.TvNetwork;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
@@ -21,6 +22,7 @@ public class TvHorror {
         LOG.info("TV Horror loaded. Don't leave the TV on.");
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModRegistry.register(modBus);
+        TvNetwork.register();
         modBus.addListener(this::onAttributes);
         modBus.addListener(this::onCreativeTabs);
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);

@@ -20,9 +20,9 @@ import org.joml.Matrix4f;
 /** Draws the video (or static) over the TV's glass. */
 public class TvRenderer implements BlockEntityRenderer<TvBlockEntity> {
     // Screen rectangle in block-model pixels (see models/block/tv.json, element "screen_glass").
-    private static final float X0 = 4.25f / 16f, X1 = 14f / 16f;
-    private static final float Y0 = 2.5f / 16f, Y1 = 9.8f / 16f;
-    private static final float Z = 1.56f / 16f;   // just in front of the glass
+    private static final float X0 = 0.5f / 16f, X1 = 20f / 16f;
+    private static final float Y0 = 5f / 16f, Y1 = 19.6f / 16f;
+    private static final float Z = 2.18f / 16f;   // just in front of the glass
 
     public TvRenderer(BlockEntityRendererProvider.Context ctx) {}
 
