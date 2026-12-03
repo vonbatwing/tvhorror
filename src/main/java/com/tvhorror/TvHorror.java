@@ -35,6 +35,7 @@ public class TvHorror {
     private void onCreativeTabs(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ModRegistry.TV_ITEM);
+            event.accept(ModRegistry.MIRROR_ITEM);
         }
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(ModRegistry.SCREEN_ENTITY_SPAWN_EGG);

@@ -1,0 +1,34 @@
+{
+ "variants": {
+  "cracked=false,facing=north": {
+   "model": "tvhorror:block/mirror"
+  },
+  "cracked=true,facing=north": {
+   "model": "tvhorror:block/mirror_cracked"
+  },
+  "cracked=false,facing=east": {
+   "model": "tvhorror:block/mirror",
+   "y": 90
+  },
+  "cracked=true,facing=east": {
+   "model": "tvhorror:block/mirror_cracked",
+   "y": 90
+  },
+  "cracked=false,facing=south": {
+   "model": "tvhorror:block/mirror",
+   "y": 180
+  },
+  "cracked=true,facing=south": {
+   "model": "tvhorror:block/mirror_cracked",
+   "y": 180
+  },
+  "cracked=false,facing=west": {
+   "model": "tvhorror:block/mirror",
+   "y": 270
+  },
+  "cracked=true,facing=west": {
+   "model": "tvhorror:block/mirror_cracked",
+   "y": 270
+  }
+ }
+}

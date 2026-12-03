@@ -53,6 +53,7 @@ public class TvBlockEntity extends BlockEntity {
 
     private void tickServer(ServerLevel level) {
         switch (phase) {
+            case AMBUSH, RECLAIM -> ticks++;
             case PLAYING -> {
                 if (++ticks >= TvHorrorSettings.get(level).delayTicks()) setPhase(TvPhase.SUMMONING);
                 else if (ticks % 20 == 0) setChanged();
@@ -77,7 +78,7 @@ public class TvBlockEntity extends BlockEntity {
         switch (phase) {
             case OFF -> setPhase(TvPhase.PLAYING);
             case PLAYING -> setPhase(TvPhase.OFF);
-            case SUMMONING, EMERGING -> {
+            case SUMMONING, EMERGING, AMBUSH, RECLAIM -> {
                 if (player != null) player.displayClientMessage(
                         Component.literal("The screen won't turn off.").withStyle(ChatFormatting.DARK_RED), true);
             }
@@ -111,6 +112,41 @@ public class TvBlockEntity extends BlockEntity {
         if (!phase.indestructible()) setPhase(TvPhase.OFF);
     }
 
+    // ------------------------------------------------------------------ ambush / reclaim
+    /** A TV that just appeared behind someone: static on screen, can't be broken. */
+    public void startAmbush() {
+        url = "";
+        setPhase(TvPhase.AMBUSH);
+    }
+
+    /** The creature is crawling back in after a kill. */
+    public void beginReclaim() {
+        setPhase(TvPhase.RECLAIM);
+        glassBroken = true;
+        updateState();
+    }
+
+    /** It's gone back inside: the glass seals up and the TV goes dark, as if nothing happened. */
+    public void finishReclaim() {
+        if (level instanceof ServerLevel sl) {
+            Vec3 p = modelPoint(SCREEN_CENTER_X, SCREEN_CENTER_Y, GLASS_Z - 1);
+            sl.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.5f, 0.5f);
+            sl.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.0f, 0.6f);
+            sl.sendParticles(ParticleTypes.SMOKE, p.x, p.y, p.z, 25, 0.3, 0.2, 0.2, 0.01);
+        }
+        setPhase(TvPhase.OFF);
+    }
+
+    /** An ambush TV that has done its job simply isn't there any more. */
+    public void vanish() {
+        if (!(level instanceof ServerLevel sl)) return;
+        Vec3 p = modelPoint(SCREEN_CENTER_X, SCREEN_CENTER_Y, GLASS_Z);
+        sl.sendParticles(ParticleTypes.LARGE_SMOKE, p.x, p.y, p.z, 40, 0.5, 0.4, 0.4, 0.02);
+        sl.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.2f, 0.5f);
+        phase = TvPhase.OFF;
+        sl.removeBlock(worldPosition, false);
+    }
+
     /** A point given in this TV's block-model pixels (as authored facing north), in world coordinates. */
     public Vec3 modelPoint(double x, double y, double z) {
         Direction facing = getBlockState().getValue(TvBlock.FACING);
@@ -131,11 +167,12 @@ public class TvBlockEntity extends BlockEntity {
         creature.setYBodyRot(yaw);
         creature.finalizeSpawn(level, level.getCurrentDifficultyAt(worldPosition), MobSpawnType.EVENT, null, null);
         creature.beginEmerge();
+        creature.setHomeTv(worldPosition);
         level.addFreshEntity(creature);
         level.playSound(null, worldPosition, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 1.4f, 0.5f);
     }
 
-    private void shatter(ServerLevel level) {
+    public void shatter(ServerLevel level) {
         Vec3 p = modelPoint(SCREEN_CENTER_X, SCREEN_CENTER_Y, GLASS_Z - 1);
         level.playSound(null, worldPosition, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 2.0f, 0.6f);
         level.playSound(null, worldPosition, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1.5f, 0.9f);
@@ -170,6 +207,7 @@ public class TvBlockEntity extends BlockEntity {
     public String clientSource() {
         return switch (phase) {
             case PLAYING -> url;
+            case AMBUSH -> "";
             case SUMMONING -> SUMMON_SOURCE;
             default -> null;
         };

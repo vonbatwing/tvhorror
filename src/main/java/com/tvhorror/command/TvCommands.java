@@ -6,14 +6,20 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.mojang.brigadier.arguments.BoolArgumentType;
+import com.tvhorror.HorrorDirector;
+import com.tvhorror.block.MirrorBlockEntity;
 import com.tvhorror.block.TvBlockEntity;
+import com.tvhorror.entity.ScreenEntity;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import com.tvhorror.data.TvHorrorSettings;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -81,11 +87,87 @@ public final class TvCommands {
                             tv.repair();
                             ctx.getSource().sendSuccess(() -> Component.literal("TV repaired."), true);
                         })))
+                .then(Commands.literal("ambush")
+                        .executes(ctx -> ambush(ctx, ctx.getSource().getPlayerOrException()))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> ambush(ctx, EntityArgument.getPlayer(ctx, "player")))))
+                .then(Commands.literal("mirror")
+                        .executes(ctx -> mirror(ctx, ctx.getSource().getPlayerOrException()))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> mirror(ctx, EntityArgument.getPlayer(ctx, "player")))))
+                .then(Commands.literal("retreat")
+                        .executes(ctx -> {
+                            int n = 0;
+                            for (ScreenEntity c : creatures(ctx)) { c.startReturn(); n++; }
+                            int count = n;
+                            ctx.getSource().sendSuccess(() -> Component.literal(count + " of them crawl back into the screens."), true);
+                            return n;
+                        }))
+                .then(Commands.literal("banish")
+                        .executes(ctx -> {
+                            int n = 0;
+                            for (ScreenEntity c : creatures(ctx)) { c.ejectPassengers(); c.discard(); n++; }
+                            int count = n;
+                            ctx.getSource().sendSuccess(() -> Component.literal("Banished " + count + "."), true);
+                            return n;
+                        }))
+                .then(Commands.literal("events")
+                        .executes(ctx -> {
+                            TvHorrorSettings s = TvHorrorSettings.get(ctx.getSource().getLevel());
+                            long day = TvHorrorSettings.currentDay(ctx.getSource().getLevel());
+                            ctx.getSource().sendSuccess(() -> Component.literal("Random ambushes and mirror hauntings: "
+                                    + (s.randomEvents() ? "ON" : "OFF") + ", from day " + s.eventDay() + " (today is day " + day + ")."), false);
+                            return 1;
+                        })
+                        .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                .executes(ctx -> {
+                                    boolean on = BoolArgumentType.getBool(ctx, "enabled");
+                                    TvHorrorSettings.get(ctx.getSource().getLevel()).setRandomEvents(on);
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Random events " + (on ? "on." : "off.")), true);
+                                    return 1;
+                                })))
+                .then(Commands.literal("eventday")
+                        .then(Commands.argument("day", IntegerArgumentType.integer(1, 100000))
+                                .executes(ctx -> {
+                                    int d = IntegerArgumentType.getInteger(ctx, "day");
+                                    TvHorrorSettings.get(ctx.getSource().getLevel()).setEventDay(d);
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Random events start on day " + d + "."), true);
+                                    return d;
+                                })))
                 .then(Commands.literal("status")
                         .executes(ctx -> withTv(ctx, tv -> ctx.getSource().sendSuccess(() -> Component.literal(
                                 "TV at " + tv.getBlockPos().toShortString() + ": " + tv.phase()
                                         + " (" + tv.ticks() / 20 + "s in this phase)"
                                         + (tv.url().isEmpty() ? ", no video set (static)" : ", video: " + tv.url())), false)))));
+    }
+
+    private static int ambush(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        if (HorrorDirector.startAmbush(target)) {
+            ctx.getSource().sendSuccess(() -> Component.literal("Something switched on behind " + target.getGameProfile().getName() + "."), true);
+            return 1;
+        }
+        ctx.getSource().sendFailure(Component.literal("No room for a TV behind them (they need a clear floor about 3 blocks behind)."));
+        return 0;
+    }
+
+    private static int mirror(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        MirrorBlockEntity m = HorrorDirector.nearestMirror(target, 16);
+        if (m == null) {
+            ctx.getSource().sendFailure(Component.literal("No mirror facing them within 16 blocks."));
+            return 0;
+        }
+        if (!m.haunt(target)) {
+            ctx.getSource().sendFailure(Component.literal("That mirror is already haunted."));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal("It's standing behind " + target.getGameProfile().getName() + ". In the mirror."), true);
+        return 1;
+    }
+
+    private static java.util.List<ScreenEntity> creatures(CommandContext<CommandSourceStack> ctx) {
+        var src = ctx.getSource();
+        return src.getLevel().getEntitiesOfClass(ScreenEntity.class,
+                new net.minecraft.world.phys.AABB(BlockPos.containing(src.getPosition())).inflate(256));
     }
 
     private static int help(CommandContext<CommandSourceStack> ctx) {
@@ -98,6 +180,10 @@ public final class TvCommands {
                 "Crouch + right-click a TV with an empty hand to type in a video link.",
                 "\u00a7e/tvhorror repair\u00a7r  fix a smashed TV",
                 "\u00a7e/tvhorror status\u00a7r  what the TV is doing",
+                "\u00a7e/tvhorror ambush [player]\u00a7r  a TV appears behind them...",
+                "\u00a7e/tvhorror mirror [player]\u00a7r  it appears behind them in the nearest mirror",
+                "\u00a7e/tvhorror retreat\u00a7r  send it back into its TV  \u00a7e/tvhorror banish\u00a7r  remove it",
+                "\u00a7e/tvhorror events [true|false]\u00a7r  random ambushes/hauntings  \u00a7e/tvhorror eventday <day>\u00a7r  when they start",
                 "Right-click a TV to switch it on or off."
         };
         for (String l : lines) ctx.getSource().sendSuccess(() -> Component.literal(l), false);

@@ -5,6 +5,7 @@ import com.tvhorror.TvHorror;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -19,7 +20,13 @@ public final class ClientSetup {
         @SubscribeEvent
         public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerBlockEntityRenderer(ModRegistry.TV_BLOCK_ENTITY.get(), TvRenderer::new);
+            event.registerBlockEntityRenderer(ModRegistry.MIRROR_BLOCK_ENTITY.get(), MirrorRenderer::new);
             event.registerEntityRenderer(ModRegistry.SCREEN_ENTITY.get(), ScreenEntityRenderer::new);
+        }
+
+        @SubscribeEvent
+        public static void clientSetup(FMLClientSetupEvent event) {
+            event.enqueueWork(MirrorStencil::enable);
         }
 
         @SubscribeEvent

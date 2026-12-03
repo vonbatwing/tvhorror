@@ -1,5 +1,7 @@
 package com.tvhorror;
 
+import com.tvhorror.block.MirrorBlock;
+import com.tvhorror.block.MirrorBlockEntity;
 import com.tvhorror.block.TvBlock;
 import com.tvhorror.block.TvBlockEntity;
 import com.tvhorror.entity.ScreenEntity;
@@ -53,11 +55,26 @@ public final class ModRegistry {
     public static final RegistryObject<BlockEntityType<TvBlockEntity>> TV_BLOCK_ENTITY =
             BLOCK_ENTITIES.register("tv", () -> BlockEntityType.Builder.of(TvBlockEntity::new, TV.get()).build(null));
 
+    // ------------------------------------------------------------------ mirror
+    public static final RegistryObject<Block> MIRROR = BLOCKS.register("mirror", () -> new MirrorBlock(
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD)
+                    .strength(1.0f)
+                    .sound(SoundType.GLASS)
+                    .noOcclusion()));
+
+    public static final RegistryObject<Item> MIRROR_ITEM =
+            ITEMS.register("mirror", () -> new BlockItem(MIRROR.get(), new Item.Properties()));
+
+    public static final RegistryObject<BlockEntityType<MirrorBlockEntity>> MIRROR_BLOCK_ENTITY =
+            BLOCK_ENTITIES.register("mirror", () -> BlockEntityType.Builder.of(MirrorBlockEntity::new, MIRROR.get()).build(null));
+
     // ------------------------------------------------------------------ the creature
     // The model is ~3.9 blocks tall; the hitbox is kept under 3 blocks so it fits through normal rooms.
     public static final RegistryObject<EntityType<ScreenEntity>> SCREEN_ENTITY = ENTITIES.register("screen_entity",
             () -> EntityType.Builder.of(ScreenEntity::new, MobCategory.MONSTER)
                     .sized(0.8f, 2.9f)
+                    .fireImmune()
                     .clientTrackingRange(10)
                     .build("screen_entity"));
 
@@ -70,6 +87,7 @@ public final class ModRegistry {
             .icon(() -> new ItemStack(TV_ITEM.get()))
             .displayItems((params, output) -> {
                 output.accept(TV_ITEM.get());
+                output.accept(MIRROR_ITEM.get());
                 output.accept(SCREEN_ENTITY_SPAWN_EGG.get());
             })
             .build());

@@ -10,15 +10,19 @@ public enum TvPhase {
     SUMMONING,
     /** The creature is crawling out through the screen. Still can't be broken. */
     EMERGING,
-    /** Screen smashed. Use /tvhorror repair to fix it. */
-    BROKEN;
+    /** Screen smashed. */
+    BROKEN,
+    /** A TV that appeared behind a player: static on screen, an arm is about to come through. */
+    AMBUSH,
+    /** The creature is crawling back in. The TV repairs itself when it's gone. */
+    RECLAIM;
 
     public boolean screenLit() {
-        return this == PLAYING || this == SUMMONING;
+        return this == PLAYING || this == SUMMONING || this == AMBUSH;
     }
 
-    /** While the summon video plays and the creature comes through, the TV is indestructible. */
+    /** While the creature is coming or going, the TV is indestructible. */
     public boolean indestructible() {
-        return this == SUMMONING || this == EMERGING;
+        return this == SUMMONING || this == EMERGING || this == AMBUSH || this == RECLAIM;
     }
 }

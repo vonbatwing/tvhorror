@@ -13,6 +13,17 @@ An old CRT television that plays any video through WaterMedia. If you leave it o
 8. If it misses, it lands and **stalks** you: slow, hunched, blades dragging, head twitching. Any time it reaches you, it eats you.
 9. While it's in the world, every player within 64 blocks has **Slowness III**. While it's crawling out or hunting you, a **black fog** closes in and your screen gets a **VHS filter** (scanlines, snow, tracking bands, "PLAY"). These effects are client-side only.
 
+## Since day 6...
+From the 6th Minecraft day on (change it with `/tvhorror eventday <day>`, or switch it off with `/tvhorror events false`):
+- **TV ambush.** Every now and then a TV flickers on **behind you**. Your camera is forced to turn slowly round to face it, then a long arm smashes through the screen and grabs you. **Mash SPACE** to break free before it drags you in. If you fail, you're pulled through the glass and killed. If you win, the TV is simply gone.
+- **The mirror.** Place an **Old Mirror** (TV Horror tab). It really reflects: the room, you, other players and mobs. While you look into one, the creature may appear **standing right behind you, in the reflection only**. Turn round and nothing's there. **Look back into the mirror** and it reaches out through the glass. Same struggle: mash SPACE or be dragged in. The mirror stays cracked afterwards.
+
+## The creature
+- **It can't be hurt.** Only `/kill`, the void or `/tvhorror banish` remove it.
+- It moves a little faster than a slowed player can sprint.
+- After it kills someone, it **walks back to its TV and crawls back in** through the screen. Then the TV **repairs itself** and goes dark, as if nothing happened.
+- While it's in the world the **sky turns grey**.
+
 ## Commands
 Anyone can use these, so they work in single-player worlds without cheats. Type `/tvhorror` for the list. They act on the TV you're looking at, or the nearest TV within 16 blocks.
 
@@ -25,6 +36,12 @@ Anyone can use these, so they work in single-player worlds without cheats. Type 
 | `/tvhorror off` | Switch it off (only before the summon video starts) |
 | `/tvhorror repair` | Fix a smashed TV |
 | `/tvhorror status` | Show what the TV is doing and for how long |
+| `/tvhorror ambush [player]` | A TV appears behind them and an arm comes through |
+| `/tvhorror mirror [player]` | It appears behind them in the nearest mirror |
+| `/tvhorror retreat` | Every creature nearby goes back into its TV |
+| `/tvhorror banish` | Remove every creature nearby instantly |
+| `/tvhorror events [true/false]` | Show or toggle the random day-6+ events |
+| `/tvhorror eventday <day>` | The day the random events start (default 6) |
 
 There's also a **Screen Dweller Spawn Egg** for testing the creature on its own.
 

@@ -2,5 +2,6 @@
  "block.tvhorror.tv": "Old Television",
  "entity.tvhorror.screen_entity": "The Screen Dweller",
  "item.tvhorror.screen_entity_spawn_egg": "Screen Dweller Spawn Egg",
- "itemGroup.tvhorror": "TV Horror"
+ "itemGroup.tvhorror": "TV Horror",
+ "block.tvhorror.mirror": "Old Mirror"
 }
