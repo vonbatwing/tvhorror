@@ -47,6 +47,8 @@ public class MirrorBlockEntity extends BlockEntity {
     private Vec3 ghost = Vec3.ZERO;
     private float ghostYaw;
     private int ticks;
+    /** Ticks until a cracked mirror mends itself (0 = not scheduled). */
+    private int repairIn;
 
     public MirrorBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistry.MIRROR_BLOCK_ENTITY.get(), pos, state);
@@ -59,6 +61,7 @@ public class MirrorBlockEntity extends BlockEntity {
     @Override
     public void onLoad() {
         super.onLoad();
+        if (level != null && !level.isClientSide && cracked() && haunt == Haunt.NONE) repairIn = 60;
         if (level != null && !level.isClientSide) LOADED.computeIfAbsent(level.dimension(), k -> new HashSet<>()).add(worldPosition);
     }
 
@@ -111,7 +114,15 @@ public class MirrorBlockEntity extends BlockEntity {
 
     public void endHaunt() {
         victim = null;
+        if (cracked()) repairIn = 70;          // the glass mends itself a few seconds later
         setHaunt(Haunt.NONE);
+    }
+
+    private void repair(ServerLevel level) {
+        level.setBlock(worldPosition, getBlockState().setValue(MirrorBlock.CRACKED, false), 3);
+        Vec3 c = glassCenter();
+        level.playSound(null, c.x, c.y, c.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.2f, 0.5f);
+        level.playSound(null, c.x, c.y, c.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.8f, 0.6f);
     }
 
     public void crack() {
@@ -126,6 +137,7 @@ public class MirrorBlockEntity extends BlockEntity {
     }
 
     private void tickServer(ServerLevel level) {
+        if (repairIn > 0 && --repairIn == 0 && haunt == Haunt.NONE && cracked()) repair(level);
         if (haunt == Haunt.NONE) return;
         ticks++;
         Player p = victim == null ? null : level.getPlayerByUUID(victim);

@@ -1,6 +1,7 @@
 package com.tvhorror.client;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -36,22 +37,22 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
+import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
 
 /**
- * A real(ish) mirror. The reflection is drawn into the glass using the stencil buffer:
- *  1. mark the visible part of the glass in the stencil buffer,
- *  2. reset depth there to "far away", so the wall behind the mirror doesn't hide the reflection,
- *  3. draw the room in front of the mirror (blocks + entities) mirrored behind the glass,
- *  4. put the depth back to the glass surface.
- * Entities include you, other players and mobs - and, while it's haunting someone, the creature
- * standing behind them, which exists only in the reflection.
+ * A working mirror. Every frame, the room in front of the glass (blocks and entities) is drawn mirrored
+ * behind the glass into an off-screen picture, from the real camera. That picture is then painted onto
+ * the glass, each point sampling its own screen position, so the reflection lines up with the
+ * perspective. You, other players and mobs show up in it, and so does the creature while it haunts
+ * someone, although it only exists in the reflection.
  */
 public class MirrorRenderer implements BlockEntityRenderer<MirrorBlockEntity> {
     private static final ResourceLocation CRACKS = new ResourceLocation(TvHorror.MODID, "textures/block/mirror_cracks_overlay.png");
     private static final double MAX_VIEW_DISTANCE = 28;
     private static final int MAX_BLOCKS = 400;
     private static MultiBufferSource.BufferSource reflectionBuffers;
+    private static TextureTarget offscreen;
     private static ScreenEntity ghost;
     private static boolean rendering;
 
@@ -72,7 +73,7 @@ public class MirrorRenderer implements BlockEntityRenderer<MirrorBlockEntity> {
         if (rendering) return;                                 // never reflect a mirror inside a mirror
         Minecraft mc = Minecraft.getInstance();
         Level level = mirror.getLevel();
-        if (level == null || mc.player == null || !MirrorStencil.available()) return;
+        if (level == null || mc.player == null) return;
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         Vec3 n = mirror.normal();
         Vec3 c = mirror.glassCenter();
@@ -80,70 +81,87 @@ public class MirrorRenderer implements BlockEntityRenderer<MirrorBlockEntity> {
 
         BlockPos bp = mirror.getBlockPos();
         Direction facing = mirror.facing();
-        Vec3[] glass = glassCorners(mirror, -0.005);
+        RenderTarget main = mc.getMainRenderTarget();
         rendering = true;
         try {
-            GL11.glEnable(GL11.GL_STENCIL_TEST);
-            RenderSystem.stencilMask(0xFF);
-            RenderSystem.clearStencil(0);
-            RenderSystem.clear(GL11.GL_STENCIL_BUFFER_BIT, Minecraft.ON_OSX);
-
-            // 1. mark the visible glass
-            RenderSystem.stencilFunc(GL11.GL_ALWAYS, 1, 0xFF);
-            RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_REPLACE);
-            RenderSystem.colorMask(false, false, false, false);
-            RenderSystem.depthMask(false);
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            quad(pose, bp, glass, 0, 0, 0, 0);
-
-            // 2. push the depth there out to the far plane
-            RenderSystem.stencilFunc(GL11.GL_EQUAL, 1, 0xFF);
-            RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
-            RenderSystem.depthMask(true);
-            RenderSystem.depthFunc(GL11.GL_ALWAYS);
-            GL11.glDepthRange(1.0, 1.0);
-            quad(pose, bp, glass, 0, 0, 0, 0);
-            GL11.glDepthRange(0.0, 1.0);
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.colorMask(true, true, true, true);
-
-            // a dark, dim backdrop for whatever isn't reflected
-            Vec3[] far = new Vec3[4];
-            for (int i = 0; i < 4; i++) far[i] = reflect(glass[i].add(n.scale(-0.0)), mirror).add(n.scale(-10)).add((glass[i].subtract(c)).scale(6));
-            quad(pose, bp, far, 22, 22, 26, 255);
-
-            // 3. the mirrored room
+            // 1. draw the mirrored room into an off-screen picture, from exactly where the camera is
+            TextureTarget target = target(main.width, main.height);
+            target.setClearColor(0.06f, 0.06f, 0.075f, 1f);
+            target.clear(Minecraft.ON_OSX);
+            target.bindWrite(true);
             if (reflectionBuffers == null) reflectionBuffers = MultiBufferSource.immediate(new BufferBuilder(1 << 16));
             renderBlocks(mirror, level, pose, bp, facing);
             renderEntities(mirror, level, pose, bp, pt, mc);
             reflectionBuffers.endBatch();
+            main.bindWrite(true);
 
-            // silvering and age on top
+            // 2. paint that picture onto the glass, sampling it at each point's own screen position
+            Vec3[] glass = glassCorners(mirror, 0.004);
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.depthMask(true);
+            drawReflection(pose, bp, glass, target.getColorTextureId());
+
+            // 3. a little silvering and age on top
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
-            RenderSystem.depthFunc(GL11.GL_ALWAYS);
             RenderSystem.depthMask(false);
-            quad(pose, bp, glass, 170, 180, 185, 38);
-            if (mirror.cracked()) texturedQuad(pose, bp, glass, CRACKS);
+            Vec3[] film = glassCorners(mirror, 0.006);
+            quad(pose, bp, film, 175, 185, 190, 34);
+            if (mirror.cracked()) texturedQuad(pose, bp, glassCorners(mirror, 0.008), CRACKS);
             RenderSystem.depthMask(true);
-
-            // 4. depth back to the glass surface
-            RenderSystem.colorMask(false, false, false, false);
-            quad(pose, bp, glass, 0, 0, 0, 0);
-            RenderSystem.colorMask(true, true, true, true);
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.disableBlend();
+        } catch (Throwable t) {
+            main.bindWrite(true);
         } finally {
-            RenderSystem.stencilFunc(GL11.GL_ALWAYS, 0, 0xFF);
-            RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
-            GL11.glDisable(GL11.GL_STENCIL_TEST);
-            GL11.glDepthRange(0.0, 1.0);
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.depthMask(true);
-            RenderSystem.colorMask(true, true, true, true);
             rendering = false;
         }
+    }
+
+    private static TextureTarget target(int w, int h) {
+        if (offscreen == null) {
+            offscreen = new TextureTarget(w, h, true, Minecraft.ON_OSX);
+        } else if (offscreen.width != w || offscreen.height != h) {
+            offscreen.resize(w, h, Minecraft.ON_OSX);
+        }
+        return offscreen;
+    }
+
+    /** The glass as a fine grid; each vertex samples the off-screen picture at its own screen position. */
+    private static void drawReflection(PoseStack pose, BlockPos bp, Vec3[] g, int texture) {
+        Matrix4f model = pose.last().pose();
+        Matrix4f mvp = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).mul(model);
+        int nx = 8, ny = 16;
+        float[][] px = new float[(nx + 1) * (ny + 1)][];
+        Vector4f v = new Vector4f();
+        for (int j = 0; j <= ny; j++) {
+            for (int i = 0; i <= nx; i++) {
+                double a = i / (double) nx, b = j / (double) ny;
+                Vec3 bottom = g[0].lerp(g[1], a), top = g[3].lerp(g[2], a);
+                Vec3 p = bottom.lerp(top, b);
+                float x = (float) (p.x - bp.getX()), y = (float) (p.y - bp.getY()), z = (float) (p.z - bp.getZ());
+                v.set(x, y, z, 1f);
+                mvp.transform(v);
+                float u = 0, w = 0;
+                boolean ok = v.w > 1e-4f;
+                if (ok) { u = (v.x / v.w) * 0.5f + 0.5f; w = (v.y / v.w) * 0.5f + 0.5f; }
+                px[j * (nx + 1) + i] = new float[]{x, y, z, u, w, ok ? 1 : 0};
+            }
+        }
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderTexture(0, texture);
+        RenderSystem.disableCull();
+        BufferBuilder buf = Tesselator.getInstance().getBuilder();
+        buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        for (int j = 0; j < ny; j++) {
+            for (int i = 0; i < nx; i++) {
+                float[][] q = {px[j * (nx + 1) + i], px[j * (nx + 1) + i + 1], px[(j + 1) * (nx + 1) + i + 1], px[(j + 1) * (nx + 1) + i]};
+                if (q[0][5] == 0 || q[1][5] == 0 || q[2][5] == 0 || q[3][5] == 0) continue;   // behind the camera
+                for (float[] k : q) buf.vertex(model, k[0], k[1], k[2]).uv(k[3], k[4]).endVertex();
+            }
+        }
+        BufferUploader.drawWithShader(buf.end());
+        RenderSystem.enableCull();
     }
 
     // ------------------------------------------------------------------ reflection maths

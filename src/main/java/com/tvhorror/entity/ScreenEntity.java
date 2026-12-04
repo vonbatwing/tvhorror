@@ -71,7 +71,7 @@ public class ScreenEntity extends Monster implements GeoEntity {
     public static final int DEVOUR_TICKS = 80;
     /** Reach-grab timings: glass breaks, it grabs, then you have QTE_TICKS to struggle free. */
     public static final int REACH_BREAK_TICKS = 9, REACH_GRAB_TICKS = 18, QTE_TICKS = 90, QTE_PRESSES = 15;
-    public static final int RETREAT_TICKS = 102;
+    public static final int RETREAT_TICKS = 106;
     private static final double LEAP_RANGE = 14.0;
     private static final double SLOW_RADIUS = 64.0;
 
@@ -367,7 +367,8 @@ public class ScreenEntity extends Monster implements GeoEntity {
         Vec3 spot = tv.modelPoint(TvBlockEntity.SCREEN_CENTER_X, 0, -7.2);
         double d2 = distanceToSqr(spot);
         if (d2 < 1.0 || phaseTicks > 1200) {  // arrived (or took over a minute: just go)
-            float yaw = tv.getBlockState().getValue(TvBlock.FACING).toYRot();
+            // turn its back to the room and face the screen
+            float yaw = tv.getBlockState().getValue(TvBlock.FACING).getOpposite().toYRot();
             moveTo(spot.x, tv.getBlockPos().getY(), spot.z, yaw, 0f);
             setYHeadRot(yaw);
             setYBodyRot(yaw);
@@ -450,6 +451,12 @@ public class ScreenEntity extends Monster implements GeoEntity {
         allowDismount = true;
         ejectPassengers();
         this.entityData.set(GRAB_TARGET, -1);
+        if (reachVictim != null && reachVictim.isAlive()) {
+            Vector3f f = this.entityData.get(DRAG_FROM);       // put them back on the floor where they stood
+            reachVictim.teleportTo(f.x, f.y, f.z);
+            reachVictim.setDeltaMovement(Vec3.ZERO);
+            reachVictim.fallDistance = 0;
+        }
         if (freed && reachVictim != null) {
             reachVictim.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100, 0, false, false, false));
             level().playSound(null, reachVictim.getX(), reachVictim.getY(), reachVictim.getZ(),
@@ -510,7 +517,7 @@ public class ScreenEntity extends Monster implements GeoEntity {
             Vec3 out = new Vec3(getX() - glass.x, 0, getZ() - glass.z);    // from the glass out into the room
             Vec3 normal = out.lengthSqr() > 1e-4 ? out.normalize() : Vec3.directionFromRotation(0, yBodyRot);
             // drag them until their face is against the glass
-            Vec3 to = new Vec3(glass.x, glass.y - 1.45, glass.z).add(normal.scale(0.35));
+            Vec3 to = new Vec3(glass.x, from.y, glass.z).add(normal.scale(0.45));   // stay on the floor
             double p;
             if (phase == Phase.REACH) {
                 p = Mth.clamp((phaseTicks - REACH_GRAB_TICKS) / (double) QTE_TICKS, 0, 1) * 0.85;
@@ -519,13 +526,28 @@ public class ScreenEntity extends Monster implements GeoEntity {
             } else {
                 double q = Mth.clamp(phaseTicks / 12.0, 0, 1);                // and then through it
                 Vec3 start = from.lerp(to, 0.85);
-                Vec3 end = to.subtract(normal.scale(1.2));
+                Vec3 end = new Vec3(glass.x, glass.y - 0.9, glass.z).subtract(normal.scale(0.6));
                 Vec3 pos = start.lerp(end, q);
                 move.accept(passenger, pos.x, pos.y, pos.z);
             }
             return;
         }
         super.positionRider(passenger, move);
+    }
+
+    /** Where a held player ends up when it lets go. */
+    @Override
+    public Vec3 getDismountLocationForPassenger(net.minecraft.world.entity.LivingEntity passenger) {
+        Phase p = getPhase();
+        if (p == Phase.REACH || p == Phase.REACH_RELEASE || p == Phase.PULL_IN) {
+            Vector3f f = this.entityData.get(DRAG_FROM);
+            return new Vec3(f.x, f.y, f.z);                      // back where they were standing
+        }
+        if (p == Phase.DEVOUR) {
+            Vec3 look = Vec3.directionFromRotation(0, yBodyRot);
+            return new Vec3(getX() + look.x * 1.2, getY(), getZ() + look.z * 1.2);
+        }
+        return super.getDismountLocationForPassenger(passenger);
     }
 
     @Override
